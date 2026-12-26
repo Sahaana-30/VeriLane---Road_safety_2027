@@ -169,18 +169,13 @@ Fill in this table after running real video tests on the **Measure** page (use t
 
 ## 7. Demo and pitch links
 
-- **Live app URL**: 
-- **Demo video URL**: 
-- **Pitch deck URL**: 
-- **Repository URL**: 
+- **Demo video URL**: https://youtu.be/XaZJ001A-pg
 
 ---
 
 ## 8. Team
 
-| Name | Role | Contact |
-| --- | --- | --- |
-| | | |
-| | | |
-| | | |
-| | | |
+Team Name - VisionForge
+Team Leader - Sahaana S
+Team Members - K Dhiyaa Sharadha, S Kavipriya
+Contact - sahaanas.aids2025@citchennai.net
