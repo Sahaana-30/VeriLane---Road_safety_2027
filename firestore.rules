@@ -1,0 +1,497 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default deny: nothing is accessible unless explicitly allowed below
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---- Shared security helpers ----
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        request.auth.token.email == 'sahaanamoorthy2008@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function hasRoleDoc(uid) {
+      return exists(/databases/$(database)/documents/roles/$(uid));
+    }
+
+    function roleData(uid) {
+      return get(/databases/$(database)/documents/roles/$(uid)).data;
+    }
+
+    function isApprovedMeasurer(area) {
+      return isVerified()
+        && hasRoleDoc(request.auth.uid)
+        && roleData(request.auth.uid).role == 'measurer'
+        && roleData(request.auth.uid).approved == true
+        && (
+          roleData(request.auth.uid).areas.hasAny([area]) ||
+          roleData(request.auth.uid).areas.hasAny(['ALL'])
+        );
+    }
+
+    function isApprovedOfficer(area) {
+      return isVerified()
+        && hasRoleDoc(request.auth.uid)
+        && roleData(request.auth.uid).role == 'officer'
+        && roleData(request.auth.uid).approved == true
+        && (
+          roleData(request.auth.uid).areas.hasAny([area]) ||
+          roleData(request.auth.uid).areas.hasAny(['ALL'])
+        );
+    }
+
+    function isValidStatus(s) {
+      return s in ['reported', 'measured', 'action_assigned', 'remeasured', 'closed', 'reopened'];
+    }
+
+    function isValidHazard(h) {
+      return h in [
+        'pothole',
+        'faded_crossing',
+        'blind_turn',
+        'poor_lighting',
+        'speeding_zone',
+        'waterlogging',
+        'encroachment',
+        'broken_signal'
+      ];
+    }
+
+    function isValidRoadUsers(listVal) {
+      return listVal is list
+        && listVal.size() >= 1
+        && listVal.size() <= 4
+        && listVal.hasOnly(['two_wheelers', 'pedestrians', 'cyclists', 'all_vulnerable']);
+    }
+
+    function isValidAreas(listVal) {
+      return listVal is list
+        && listVal.size() <= 10
+        && (listVal.size() == 0 || (listVal[0] is string && listVal[0].size() >= 2 && listVal[0].size() <= 60))
+        && listVal.hasOnly([
+          'Chennai', 'Bengaluru', 'Mumbai', 'Hyderabad', 'Pune', 'New Delhi', 'ALL'
+        ]);
+    }
+
+    // ---- Validation blueprints ----
+    function isValidCase(data) {
+      return data.keys().hasAll([
+          'caseCode', 'title', 'description', 'hazardType', 'roadUsers',
+          'status', 'lat', 'lng', 'city', 'area', 'photoUrl', 'photoDataUrl',
+          'baselineNearMisses', 'postFixNearMisses', 'observationHours',
+          'assignedAgency', 'actionSummary', 'verdictNote',
+          'isPublic', 'isDemo', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'caseCode', 'title', 'description', 'hazardType', 'roadUsers',
+          'status', 'lat', 'lng', 'city', 'area', 'photoUrl', 'photoDataUrl',
+          'baselineNearMisses', 'postFixNearMisses', 'observationHours',
+          'assignedAgency', 'actionSummary', 'verdictNote',
+          'actionType', 'actionOwner', 'actionDeadline',
+          'baselineCrossings', 'baselineSeriousConflicts',
+          'postFixCrossings', 'postFixSeriousConflicts',
+          'lastTimeOfDay', 'verdictStatus',
+          'isPublic', 'isDemo', 'createdAt', 'updatedAt'
+        ])
+        && data.caseCode is string && data.caseCode.size() >= 6 && data.caseCode.size() <= 16 && data.caseCode.matches('^VL-[A-Z0-9]{4,8}$')
+        && data.title is string && data.title.size() >= 4 && data.title.size() <= 120
+        && data.description is string && data.description.size() >= 10 && data.description.size() <= 1000
+        && isValidHazard(data.hazardType)
+        && isValidRoadUsers(data.roadUsers)
+        && isValidStatus(data.status)
+        && data.lat is number && data.lat >= -90 && data.lat <= 90
+        && data.lng is number && data.lng >= -180 && data.lng <= 180
+        && data.city is string && data.city.size() >= 2 && data.city.size() <= 60
+        && data.area is string && data.area.size() >= 2 && data.area.size() <= 120
+        && data.photoUrl is string && data.photoUrl.size() <= 2000 && (data.photoUrl == '' || data.photoUrl.matches('^https://.*'))
+        && data.photoDataUrl is string && data.photoDataUrl.size() <= 200000
+        && data.baselineNearMisses is number && data.baselineNearMisses >= 0 && data.baselineNearMisses <= 5000
+        && data.postFixNearMisses is number && data.postFixNearMisses >= -1 && data.postFixNearMisses <= 5000
+        && data.observationHours is number && data.observationHours >= 0 && data.observationHours <= 100
+        && data.assignedAgency is string && data.assignedAgency.size() <= 120
+        && data.actionSummary is string && data.actionSummary.size() <= 400
+        && data.verdictNote is string && data.verdictNote.size() <= 300
+        && (!('actionType' in data) || data.actionType in ['', 'patrol', 'barricade', 'marking', 'lighting', 'signage'])
+        && (!('actionOwner' in data) || (data.actionOwner is string && data.actionOwner.size() <= 120))
+        && (!('actionDeadline' in data) || (data.actionDeadline is string && data.actionDeadline.size() <= 20))
+        && (!('baselineCrossings' in data) || (data.baselineCrossings is number && data.baselineCrossings >= 0 && data.baselineCrossings <= 100000))
+        && (!('baselineSeriousConflicts' in data) || (data.baselineSeriousConflicts is number && data.baselineSeriousConflicts >= 0 && data.baselineSeriousConflicts <= 10000))
+        && (!('postFixCrossings' in data) || (data.postFixCrossings is number && data.postFixCrossings >= -1 && data.postFixCrossings <= 100000))
+        && (!('postFixSeriousConflicts' in data) || (data.postFixSeriousConflicts is number && data.postFixSeriousConflicts >= -1 && data.postFixSeriousConflicts <= 10000))
+        && (!('lastTimeOfDay' in data) || data.lastTimeOfDay in ['', 'morning', 'afternoon', 'evening', 'night'])
+        && (!('verdictStatus' in data) || data.verdictStatus in ['', 'insufficient_data', 'closed_proven', 'reopened_failed'])
+        && data.isPublic is bool && data.isPublic == true
+        && data.isDemo is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCaseAuthor(data, caseId) {
+      return data.keys().hasAll(['caseId', 'ownerUid', 'createdAt'])
+        && data.keys().hasOnly(['caseId', 'ownerUid', 'createdAt'])
+        && data.caseId is string && isValidId(data.caseId) && data.caseId == caseId
+        && data.ownerUid is string && isValidId(data.ownerUid)
+        && data.createdAt is timestamp;
+    }
+
+    // Strict numbers-only measurement document (no video, no images, no frames)
+    function isValidMeasurement(data, parentCaseId) {
+      return data.keys().hasAll([
+          'caseId', 'measurerUid', 'phase', 'timeOfDay', 'crossingsCount',
+          'confirmedConflicts', 'rejectedConflicts', 'addedConflicts',
+          'seriousConflicts', 'minPetSeconds', 'avgPetSeconds',
+          'helmetWorn', 'helmetMissing', 'observationSeconds',
+          'actorRole', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'caseId', 'measurerUid', 'phase', 'timeOfDay', 'crossingsCount',
+          'confirmedConflicts', 'rejectedConflicts', 'addedConflicts',
+          'seriousConflicts', 'minPetSeconds', 'avgPetSeconds',
+          'helmetWorn', 'helmetMissing', 'observationSeconds',
+          'actorRole', 'createdAt'
+        ])
+        && data.caseId is string && isValidId(data.caseId) && data.caseId == parentCaseId
+        && data.measurerUid is string && isValidId(data.measurerUid)
+        && data.phase in ['baseline', 'postfix']
+        && data.timeOfDay in ['morning', 'afternoon', 'evening', 'night']
+        && data.crossingsCount is number && data.crossingsCount >= 0 && data.crossingsCount <= 100000
+        && data.confirmedConflicts is number && data.confirmedConflicts >= 0 && data.confirmedConflicts <= 10000
+        && data.rejectedConflicts is number && data.rejectedConflicts >= 0 && data.rejectedConflicts <= 10000
+        && data.addedConflicts is number && data.addedConflicts >= 0 && data.addedConflicts <= 10000
+        && data.seriousConflicts is number && data.seriousConflicts >= 0 && data.seriousConflicts <= 10000
+        && data.minPetSeconds is number && data.minPetSeconds >= -1 && data.minPetSeconds <= 3600
+        && data.avgPetSeconds is number && data.avgPetSeconds >= -1 && data.avgPetSeconds <= 3600
+        && data.helmetWorn is number && data.helmetWorn >= 0 && data.helmetWorn <= 50000
+        && data.helmetMissing is number && data.helmetMissing >= 0 && data.helmetMissing <= 50000
+        && data.observationSeconds is number && data.observationSeconds >= 0 && data.observationSeconds <= 86400
+        && data.actorRole in ['measurer', 'admin']
+        && data.createdAt is timestamp;
+    }
+
+    function isValidCaseEvent(data, parentCaseId) {
+      return data.keys().hasAll(['caseId', 'status', 'note', 'actorRole', 'createdAt'])
+        && data.keys().hasOnly(['caseId', 'status', 'note', 'actorRole', 'createdAt'])
+        && data.caseId is string && isValidId(data.caseId) && data.caseId == parentCaseId
+        && isValidStatus(data.status)
+        && data.note is string && data.note.size() >= 2 && data.note.size() <= 400
+        && data.actorRole in ['citizen', 'measurer', 'officer', 'admin', 'system']
+        && data.createdAt is timestamp;
+    }
+
+    function isValidCaseHistory(data, parentCaseId) {
+      return data.keys().hasAll([
+          'caseId', 'seq', 'prevHash', 'entryHash', 'timestampIso',
+          'actorRole', 'action', 'area', 'summary', 'payloadHash', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'caseId', 'seq', 'prevHash', 'entryHash', 'timestampIso',
+          'actorRole', 'action', 'area', 'summary', 'payloadHash', 'createdAt'
+        ])
+        && data.caseId is string && isValidId(data.caseId) && data.caseId == parentCaseId
+        && data.seq is number && data.seq >= 1
+        && data.prevHash is string && data.prevHash.size() == 64 && data.prevHash.matches('^[a-f0-9]{64}$')
+        && (data.seq != 1 || data.prevHash == '0000000000000000000000000000000000000000000000000000000000000000')
+        && data.entryHash is string && data.entryHash.size() == 64 && data.entryHash.matches('^[a-f0-9]{64}$')
+        && data.timestampIso is string && data.timestampIso.size() >= 10 && data.timestampIso.size() <= 40
+        && data.actorRole in ['citizen', 'measurer', 'officer', 'admin', 'system']
+        && data.action is string && data.action.size() >= 2 && data.action.size() <= 64
+        && data.area is string && data.area.size() >= 1 && data.area.size() <= 80
+        && data.summary is string && data.summary.size() >= 2 && data.summary.size() <= 300
+        && data.payloadHash is string && data.payloadHash.size() == 64 && data.payloadHash.matches('^[a-f0-9]{64}$')
+        && data.createdAt is timestamp;
+    }
+
+    function isValidRoleRecord(data, uid) {
+      return data.keys().hasAll(['uid', 'role', 'approved', 'areas', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'role', 'approved', 'areas', 'updatedAt'])
+        && data.uid is string && isValidId(data.uid) && data.uid == uid
+        && data.role in ['citizen', 'measurer', 'officer', 'admin']
+        && data.approved is bool
+        && isValidAreas(data.areas)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidRoleRequest(data) {
+      return data.keys().hasAll(['uid', 'displayLabel', 'requestedRole', 'areas', 'reason', 'status', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'displayLabel', 'requestedRole', 'areas', 'reason', 'status', 'createdAt'])
+        && data.uid is string && isValidId(data.uid)
+        && data.displayLabel is string && data.displayLabel.size() >= 1 && data.displayLabel.size() <= 60
+        && data.requestedRole in ['measurer', 'officer']
+        && isValidAreas(data.areas) && data.areas.size() >= 1
+        && data.reason is string && data.reason.size() >= 8 && data.reason.size() <= 400
+        && data.status in ['pending', 'approved', 'rejected']
+        && data.createdAt is timestamp;
+    }
+
+    function isValidAuditEntry(data) {
+      return data.keys().hasAll([
+          'seq', 'prevHash', 'entryHash', 'timestampIso', 'actorRole',
+          'action', 'targetType', 'targetId', 'area', 'summary', 'payloadHash', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'seq', 'prevHash', 'entryHash', 'timestampIso', 'actorRole',
+          'action', 'targetType', 'targetId', 'area', 'summary', 'payloadHash', 'createdAt'
+        ])
+        && data.seq is number && data.seq >= 1
+        && data.prevHash is string && data.prevHash.size() == 64 && data.prevHash.matches('^[a-f0-9]{64}$')
+        && data.entryHash is string && data.entryHash.size() == 64 && data.entryHash.matches('^[a-f0-9]{64}$')
+        && data.timestampIso is string && data.timestampIso.size() >= 10 && data.timestampIso.size() <= 40
+        && data.actorRole in ['citizen', 'measurer', 'officer', 'admin', 'system']
+        && data.action is string && data.action.size() >= 2 && data.action.size() <= 64
+        && data.targetType in ['case', 'measurement', 'role', 'upload', 'system']
+        && data.targetId is string && data.targetId.size() >= 1 && data.targetId.size() <= 128
+        && data.area is string && data.area.size() >= 1 && data.area.size() <= 80
+        && data.summary is string && data.summary.size() >= 2 && data.summary.size() <= 300
+        && data.payloadHash is string && data.payloadHash.size() == 64 && data.payloadHash.matches('^[a-f0-9]{64}$')
+        && data.createdAt is timestamp;
+    }
+
+    function isValidUser(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'language', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'language', 'updatedAt'])
+        && data.uid is string && isValidId(data.uid) && data.uid == userId
+        && data.displayName is string && data.displayName.size() <= 80
+        && data.email is string && data.email.size() <= 160
+        && data.language in ['en', 'ta', 'hi']
+        && data.updatedAt is timestamp;
+    }
+
+    // ---- Startup connection ping ----
+    match /test/connection {
+      allow get: if true;
+      allow list, write: if false;
+    }
+
+    // ---- Public road safety cases (ZERO reporter identity fields) ----
+    match /cases/{caseId} {
+      allow get: if isValidId(caseId) && existing().isPublic == true;
+      allow list: if resource.data.isPublic == true;
+
+      allow create: if isVerified()
+        && isValidId(caseId)
+        && isValidCase(incoming())
+        && incoming().status == 'reported'
+        && incoming().baselineNearMisses == 0
+        && incoming().postFixNearMisses == -1
+        && incoming().observationHours == 0
+        && incoming().assignedAgency == ''
+        && incoming().actionSummary == ''
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (incoming().isDemo == false || isAdmin())
+        && getAfter(/databases/$(database)/documents/caseAuthors/$(caseId)).data.ownerUid == request.auth.uid;
+
+      allow update: if isVerified()
+        && isValidId(caseId)
+        && isValidCase(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().city == existing().city
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            existing().status != 'closed'
+            && isApprovedMeasurer(existing().city)
+            && incoming().status in ['measured', 'remeasured']
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'baselineNearMisses', 'postFixNearMisses',
+              'baselineCrossings', 'baselineSeriousConflicts',
+              'postFixCrossings', 'postFixSeriousConflicts',
+              'lastTimeOfDay', 'observationHours', 'verdictNote', 'verdictStatus', 'updatedAt'
+            ])
+          ) ||
+          (
+            existing().status != 'closed'
+            && isApprovedOfficer(existing().city)
+            && incoming().status in ['action_assigned', 'closed', 'reopened']
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'assignedAgency', 'actionSummary',
+              'actionType', 'actionOwner', 'actionDeadline',
+              'verdictNote', 'verdictStatus', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isAdmin() && isValidId(caseId);
+
+      // ---- Immutable numbers-only measurements ----
+      match /measurements/{measurementId} {
+        allow get: if isValidId(caseId)
+          && isValidId(measurementId)
+          && get(/databases/$(database)/documents/cases/$(caseId)).data.isPublic == true;
+        allow list: if get(/databases/$(database)/documents/cases/$(caseId)).data.isPublic == true;
+
+        allow create: if isVerified()
+          && isValidId(caseId)
+          && isValidId(measurementId)
+          && isValidMeasurement(incoming(), caseId)
+          && incoming().measurerUid == request.auth.uid
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/cases/$(caseId))
+          && (
+            (isAdmin() && incoming().actorRole == 'admin') ||
+            (isApprovedMeasurer(get(/databases/$(database)/documents/cases/$(caseId)).data.city) && incoming().actorRole == 'measurer')
+          );
+
+        allow update, delete: if false;
+      }
+
+      // ---- Immutable public history timeline ----
+      match /events/{eventId} {
+        allow get: if isValidId(caseId)
+          && isValidId(eventId)
+          && get(/databases/$(database)/documents/cases/$(caseId)).data.isPublic == true;
+        allow list: if get(/databases/$(database)/documents/cases/$(caseId)).data.isPublic == true;
+
+        allow create: if isVerified()
+          && isValidId(caseId)
+          && isValidId(eventId)
+          && isValidCaseEvent(incoming(), caseId)
+          && incoming().createdAt == request.time
+          && existsAfter(/databases/$(database)/documents/cases/$(caseId))
+          && (
+            isAdmin() ||
+            (incoming().status == 'reported' && incoming().actorRole == 'citizen' && getAfter(/databases/$(database)/documents/caseAuthors/$(caseId)).data.ownerUid == request.auth.uid) ||
+            (incoming().status in ['measured', 'remeasured'] && incoming().actorRole == 'measurer' && isApprovedMeasurer(getAfter(/databases/$(database)/documents/cases/$(caseId)).data.city)) ||
+            (incoming().status in ['action_assigned', 'closed', 'reopened'] && incoming().actorRole == 'officer' && isApprovedOfficer(getAfter(/databases/$(database)/documents/cases/$(caseId)).data.city))
+          );
+
+        allow update, delete: if false;
+      }
+
+      // ---- Per-case immutable SHA-256 hash-chained history log ----
+      // Public read (zero PII/UIDs) so every role can read ONLY this case's previous entry to append the next link.
+      match /history/{entryId} {
+        allow get: if isValidId(caseId)
+          && isValidId(entryId)
+          && get(/databases/$(database)/documents/cases/$(caseId)).data.isPublic == true;
+        allow list: if get(/databases/$(database)/documents/cases/$(caseId)).data.isPublic == true;
+
+        allow create: if isVerified()
+          && isValidId(caseId)
+          && isValidId(entryId)
+          && isValidCaseHistory(incoming(), caseId)
+          && incoming().createdAt == request.time
+          && existsAfter(/databases/$(database)/documents/cases/$(caseId))
+          && (
+            isAdmin() ||
+            (incoming().action == 'case.reported' && incoming().actorRole == 'citizen' && getAfter(/databases/$(database)/documents/caseAuthors/$(caseId)).data.ownerUid == request.auth.uid) ||
+            (incoming().action == 'measurement.saved' && incoming().actorRole == 'measurer' && isApprovedMeasurer(getAfter(/databases/$(database)/documents/cases/$(caseId)).data.city)) ||
+            (incoming().action in ['action.assigned', 'verdict.closed', 'verdict.reopened'] && incoming().actorRole == 'officer' && isApprovedOfficer(getAfter(/databases/$(database)/documents/cases/$(caseId)).data.city))
+          );
+
+        allow update, delete: if false;
+      }
+    }
+
+    // ---- Private author linkage ----
+    match /caseAuthors/{caseId} {
+      allow get: if isVerified() && isValidId(caseId) && (existing().ownerUid == request.auth.uid || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isVerified()
+        && isValidId(caseId)
+        && isValidCaseAuthor(incoming(), caseId)
+        && incoming().ownerUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && existsAfter(/databases/$(database)/documents/cases/$(caseId));
+
+      allow update, delete: if false;
+    }
+
+    // ---- Persistent Firestore role assignments (admin-only write, never self-assignable) ----
+    match /roles/{uid} {
+      allow get: if isVerified() && isValidId(uid) && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+      allow create, update: if isAdmin() && isValidId(uid) && isValidRoleRecord(incoming(), uid) && incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(uid);
+    }
+
+    // ---- Persistent Firestore role access requests ----
+    match /roleRequests/{requestId} {
+      allow get: if isVerified() && isValidId(requestId) && (existing().uid == request.auth.uid || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isVerified()
+        && isValidId(requestId)
+        && isValidRoleRequest(incoming())
+        && incoming().uid == request.auth.uid
+        && incoming().status == 'pending'
+        && incoming().createdAt == request.time;
+
+      allow update: if isAdmin() && isValidId(requestId) && isValidRoleRequest(incoming());
+      allow delete: if isAdmin() && isValidId(requestId);
+    }
+
+    // ---- Persistent, append-only SHA-256 hash-chained audit log ----
+    match /auditLog/{entryId} {
+      allow get, list: if isAdmin();
+
+      allow create: if isVerified()
+        && isValidId(entryId)
+        && isValidAuditEntry(incoming())
+        && incoming().createdAt == request.time
+        && (
+          isAdmin() ||
+          (incoming().action == 'case.reported' && incoming().actorRole == 'citizen' && incoming().targetType == 'case') ||
+          (incoming().action == 'role.requested' && incoming().actorRole == 'citizen' && incoming().targetType == 'role') ||
+          (incoming().action == 'measurement.saved' && incoming().actorRole == 'measurer' && incoming().targetType == 'measurement')
+        );
+
+      allow update, delete: if false;
+    }
+
+    // ---- Private user profiles (no role field!) ----
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isVerified()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUser(incoming(), userId)
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerified()
+        && isValidId(userId)
+        && isValidUser(incoming(), userId)
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (request.auth.uid == userId && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'language', 'updatedAt']))
+        );
+
+      allow delete: if false;
+    }
+
+    // ---- Trusted admin allowlist ----
+    match /admins/{uid} {
+      allow get: if isSignedIn() && isValidId(uid) && request.auth.uid == uid;
+      allow list, write: if false;
+    }
+  }
+}

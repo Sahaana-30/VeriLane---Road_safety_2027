@@ -1,0 +1,33 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    // Default deny everything unless explicitly allowed below
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+
+    // Privacy-cleaned road hazard photos uploaded during case creation
+    match /cases/{caseId}/photos/{fileName} {
+      // Public read so anyone inspecting the public map or case dossier can view the hazard photo
+      allow read: if caseId.matches('^[a-zA-Z0-9_\\-]{1,128}$');
+
+      // Only verified signed-in users can upload NEW JPEG/PNG/WebP images up to 500 KB
+      allow create: if request.auth != null
+        && request.auth.token.email_verified == true
+        && caseId.matches('^[a-zA-Z0-9_\\-]{1,128}$')
+        && fileName.matches('^[a-zA-Z0-9_\\-]{1,80}\\.(jpg|jpeg|png|webp)$')
+        && request.resource != null
+        && request.resource.size > 0
+        && request.resource.size <= 512000
+        && request.resource.contentType.matches('image/(jpeg|png|webp)');
+
+      // Evidence photos are immutable: never allow overwrite
+      allow update: if false;
+
+      // Only verified admin can delete abusive or duplicate photos
+      allow delete: if request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email == 'sahaanamoorthy2008@gmail.com';
+    }
+  }
+}

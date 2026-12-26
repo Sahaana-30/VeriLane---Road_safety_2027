@@ -1,0 +1,6 @@
+{
+  "name": "VeriLane",
+  "description": "Mobile-first civic road safety app protecting two-wheeler riders and pedestrians in India. Fixed means proven.",
+  "requestFramePermissions": ["geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

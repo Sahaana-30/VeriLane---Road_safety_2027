@@ -1,0 +1,297 @@
+{
+  "entities": {
+    "Case": {
+      "title": "Road Safety Case",
+      "description": "Public, strictly PII-free and reporter-identity-free road hazard case tracking Report -> Measure -> Act -> Re-measure -> Verdict.",
+      "type": "object",
+      "properties": {
+        "caseCode": {
+          "type": "string",
+          "pattern": "^VL-[A-Z0-9]{4,8}$",
+          "maxLength": 16
+        },
+        "title": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 120
+        },
+        "description": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 1000
+        },
+        "hazardType": {
+          "type": "string",
+          "enum": [
+            "pothole",
+            "faded_crossing",
+            "blind_turn",
+            "poor_lighting",
+            "speeding_zone",
+            "waterlogging",
+            "encroachment",
+            "broken_signal"
+          ]
+        },
+        "roadUsers": {
+          "type": "array",
+          "description": "Bounded list (1 to 4) of affected road user groups."
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "reported",
+            "measured",
+            "action_assigned",
+            "remeasured",
+            "closed",
+            "reopened"
+          ]
+        },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "city": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "area": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "photoUrl": {
+          "type": "string",
+          "maxLength": 2000,
+          "description": "Public Firebase Storage HTTPS URL or empty string."
+        },
+        "photoDataUrl": {
+          "type": "string",
+          "maxLength": 200000,
+          "description": "Fallback compressed EXIF-stripped image data URL when Storage bucket is unavailable."
+        },
+        "baselineNearMisses": { "type": "number", "minimum": 0, "maximum": 5000 },
+        "postFixNearMisses": { "type": "number", "minimum": -1, "maximum": 5000 },
+        "observationHours": { "type": "number", "minimum": 0, "maximum": 100 },
+        "assignedAgency": { "type": "string", "maxLength": 120 },
+        "actionSummary": { "type": "string", "maxLength": 400 },
+        "actionType": { "type": "string", "enum": ["", "patrol", "barricade", "marking", "lighting", "signage"] },
+        "actionOwner": { "type": "string", "maxLength": 120 },
+        "actionDeadline": { "type": "string", "maxLength": 20 },
+        "baselineCrossings": { "type": "number", "minimum": 0, "maximum": 100000 },
+        "baselineSeriousConflicts": { "type": "number", "minimum": 0, "maximum": 10000 },
+        "postFixCrossings": { "type": "number", "minimum": -1, "maximum": 100000 },
+        "postFixSeriousConflicts": { "type": "number", "minimum": -1, "maximum": 10000 },
+        "lastTimeOfDay": { "type": "string", "enum": ["", "morning", "afternoon", "evening", "night"] },
+        "verdictStatus": { "type": "string", "enum": ["", "insufficient_data", "closed_proven", "reopened_failed"] },
+        "verdictNote": { "type": "string", "maxLength": 300 },
+        "isPublic": { "type": "boolean" },
+        "isDemo": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "caseCode",
+        "title",
+        "description",
+        "hazardType",
+        "roadUsers",
+        "status",
+        "lat",
+        "lng",
+        "city",
+        "area",
+        "photoUrl",
+        "photoDataUrl",
+        "baselineNearMisses",
+        "postFixNearMisses",
+        "observationHours",
+        "assignedAgency",
+        "actionSummary",
+        "verdictNote",
+        "isPublic",
+        "isDemo",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CaseAuthor": {
+      "title": "Private Case Author Link",
+      "description": "Strictly private linkage between a case and its reporter UID. Never readable by the public.",
+      "type": "object",
+      "properties": {
+        "caseId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "ownerUid": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["caseId", "ownerUid", "createdAt"]
+    },
+    "Measurement": {
+      "title": "Immutable Numbers-Only Near-Miss Measurement",
+      "description": "Append-only field measurement submitted by an approved measurer or admin. Stores only counts, PET metrics, timestamps, spot ID, and measurer ID. No video or frames. Can never be edited or deleted.",
+      "type": "object",
+      "properties": {
+        "caseId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "measurerUid": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "phase": { "type": "string", "enum": ["baseline", "postfix"] },
+        "timeOfDay": { "type": "string", "enum": ["morning", "afternoon", "evening", "night"] },
+        "crossingsCount": { "type": "number", "minimum": 0, "maximum": 100000 },
+        "confirmedConflicts": { "type": "number", "minimum": 0, "maximum": 10000 },
+        "rejectedConflicts": { "type": "number", "minimum": 0, "maximum": 10000 },
+        "addedConflicts": { "type": "number", "minimum": 0, "maximum": 10000 },
+        "seriousConflicts": { "type": "number", "minimum": 0, "maximum": 10000 },
+        "minPetSeconds": { "type": "number", "minimum": -1, "maximum": 3600 },
+        "avgPetSeconds": { "type": "number", "minimum": -1, "maximum": 3600 },
+        "helmetWorn": { "type": "number", "minimum": 0, "maximum": 50000 },
+        "helmetMissing": { "type": "number", "minimum": 0, "maximum": 50000 },
+        "observationSeconds": { "type": "number", "minimum": 0, "maximum": 86400 },
+        "actorRole": { "type": "string", "enum": ["measurer", "admin"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "caseId",
+        "measurerUid",
+        "phase",
+        "timeOfDay",
+        "crossingsCount",
+        "confirmedConflicts",
+        "rejectedConflicts",
+        "addedConflicts",
+        "seriousConflicts",
+        "minPetSeconds",
+        "avgPetSeconds",
+        "helmetWorn",
+        "helmetMissing",
+        "observationSeconds",
+        "actorRole",
+        "createdAt"
+      ]
+    },
+    "CaseEvent": {
+      "title": "Immutable Case History Event",
+      "description": "Public, reporter-identity-free status transition event. Can never be edited or deleted.",
+      "type": "object",
+      "properties": {
+        "caseId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "status": {
+          "type": "string",
+          "enum": [
+            "reported",
+            "measured",
+            "action_assigned",
+            "remeasured",
+            "closed",
+            "reopened"
+          ]
+        },
+        "note": { "type": "string", "minLength": 2, "maxLength": 400 },
+        "actorRole": { "type": "string", "enum": ["citizen", "measurer", "officer", "admin", "system"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["caseId", "status", "note", "actorRole", "createdAt"]
+    },
+    "RoleRecord": {
+      "title": "Area-Scoped Role Assignment",
+      "description": "Admin-managed authorization document controlling citizen/measurer/officer/admin privileges by city area.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "role": { "type": "string", "enum": ["citizen", "measurer", "officer", "admin"] },
+        "approved": { "type": "boolean" },
+        "areas": { "type": "array", "description": "Bounded list (0..10) of approved Indian city areas or ALL." },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "role", "approved", "areas", "updatedAt"]
+    },
+    "RoleRequest": {
+      "title": "Role Access Request",
+      "description": "Request submitted by a signed-in citizen asking an admin for measurer or officer approval in specific areas.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "displayLabel": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "requestedRole": { "type": "string", "enum": ["measurer", "officer"] },
+        "areas": { "type": "array" },
+        "reason": { "type": "string", "minLength": 8, "maxLength": 400 },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayLabel", "requestedRole", "areas", "reason", "status", "createdAt"]
+    },
+    "AuditLog": {
+      "title": "Append-Only SHA-256 Audit Log Entry",
+      "description": "Tamper-evident audit history entry storing SHA-256 payloadHash, prevHash, and entryHash. Never editable or deletable.",
+      "type": "object",
+      "properties": {
+        "seq": { "type": "number", "minimum": 1 },
+        "prevHash": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "entryHash": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "timestampIso": { "type": "string", "minLength": 10, "maxLength": 40 },
+        "actorRole": { "type": "string", "enum": ["citizen", "measurer", "officer", "admin", "system"] },
+        "action": { "type": "string", "minLength": 2, "maxLength": 64 },
+        "targetType": { "type": "string", "enum": ["case", "measurement", "role", "upload", "system"] },
+        "targetId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "area": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "summary": { "type": "string", "minLength": 2, "maxLength": 300 },
+        "payloadHash": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "seq",
+        "prevHash",
+        "entryHash",
+        "timestampIso",
+        "actorRole",
+        "action",
+        "targetType",
+        "targetId",
+        "area",
+        "summary",
+        "payloadHash",
+        "createdAt"
+      ]
+    },
+    "UserProfile": {
+      "title": "Private User Profile",
+      "description": "Private user account document isolating email and display name.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "displayName": { "type": "string", "maxLength": 80 },
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "language": { "type": "string", "enum": ["en", "ta", "hi"] },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "email", "language", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/cases/{caseId}": {
+      "schema": { "$ref": "#/entities/Case" },
+      "description": "Public, reporter-identity-free road hazard cases."
+    },
+    "/caseAuthors/{caseId}": {
+      "schema": { "$ref": "#/entities/CaseAuthor" },
+      "description": "Private author linkage readable only by owner or admin."
+    },
+    "/cases/{caseId}/measurements/{measurementId}": {
+      "schema": { "$ref": "#/entities/Measurement" },
+      "description": "Immutable field near-miss measurements."
+    },
+    "/cases/{caseId}/events/{eventId}": {
+      "schema": { "$ref": "#/entities/CaseEvent" },
+      "description": "Immutable, identity-free status timeline events."
+    },
+    "/cases/{caseId}/history/{entryId}": {
+      "description": "Per-case immutable SHA-256 hash-chained history log readable by every role so any authorized writer chains onto that case's previous entry."
+    },
+    "/roles/{uid}": {
+      "schema": { "$ref": "#/entities/RoleRecord" },
+      "description": "Admin-managed area-scoped role assignments."
+    },
+    "/roleRequests/{requestId}": {
+      "schema": { "$ref": "#/entities/RoleRequest" },
+      "description": "Pending measurer and officer access requests."
+    },
+    "/auditLog/{entryId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Append-only SHA-256 hash-chained audit history log readable by admins."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profiles isolating email PII."
+    }
+  }
+}

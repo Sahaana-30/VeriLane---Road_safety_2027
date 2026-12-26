@@ -1,0 +1,728 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+@import "leaflet/dist/leaflet.css";
+
+@theme {
+  --font-display: "Satoshi", "Noto Sans Tamil", "Noto Sans Devanagari", system-ui, -apple-system, sans-serif;
+  --font-sans: "Satoshi", "Noto Sans Tamil", "Noto Sans Devanagari", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  /* Map semantic Tailwind color names directly to CSS variables */
+  --color-vl-bg: var(--vl-bg);
+  --color-vl-surface: var(--vl-surface);
+  --color-vl-surface-2: var(--vl-surface-2);
+  --color-vl-panel: var(--vl-panel);
+  --color-vl-field: var(--vl-field-bg);
+  --color-vl-stat: var(--vl-stat-bg);
+  --color-vl-video: var(--vl-video-bg);
+  --color-vl-footer: var(--vl-footer-bg);
+  --color-vl-text: var(--vl-text);
+  --color-vl-heading: var(--vl-heading);
+  --color-vl-muted: var(--vl-muted);
+  --color-vl-primary: var(--vl-primary);
+  --color-vl-primary-ink: var(--vl-primary-ink);
+  --color-vl-gold: var(--vl-gold);
+  --color-vl-gold-deco: var(--vl-gold-deco);
+  --color-vl-gold-soft: var(--vl-gold-soft);
+  --color-vl-gold-ink: var(--vl-gold-ink);
+  --color-vl-emerald: var(--vl-emerald);
+  --color-vl-emerald-soft: var(--vl-emerald-soft);
+  --color-vl-emerald-ink: var(--vl-emerald-ink);
+  --color-vl-amber: var(--vl-amber);
+  --color-vl-amber-soft: var(--vl-amber-soft);
+  --color-vl-amber-border: var(--vl-amber-border);
+  --color-vl-border: var(--vl-border);
+  --color-vl-border-strong: var(--vl-border-strong);
+  --color-vl-danger: var(--vl-danger);
+  --color-vl-danger-soft: var(--vl-danger-soft);
+  --color-vl-danger-border: var(--vl-danger-border);
+  --color-vl-info: var(--vl-info);
+  --color-vl-info-soft: var(--vl-info-soft);
+  --color-vl-info-border: var(--vl-info-border);
+}
+
+/* Light Theme — Ice Silver, Deep Aubergine & Champagne Gold */
+:root {
+  color-scheme: light;
+  --vl-bg: #eef1f5;
+  --vl-surface: #ffffff;
+  --vl-surface-2: #e8eaee;
+  /* Neutral grey variables for panels, input fields, stat boxes, video area, and footer */
+  --vl-panel: #f3f4f6;
+  --vl-field-bg: #f6f7f8;
+  --vl-stat-bg: #f1f2f4;
+  --vl-video-bg: #18181b;
+  --vl-video-ink: #f4f4f5;
+  --vl-video-muted: #c8c8d0;
+  --vl-footer-bg: #e9ebee;
+  --vl-text: #221626;
+  --vl-heading: #3b1a45;
+  --vl-muted: #564e5e;
+  --vl-primary: #3b1a45;
+  --vl-primary-ink: #ffffff;
+  --vl-gold: #7a5c22;
+  --vl-gold-deco: #c9a45c;
+  --vl-gold-soft: rgba(201, 164, 92, 0.14);
+  --vl-gold-ink: #221626;
+  /* Status: Closed = teal, Reopened = rose, Pending = amber */
+  --vl-emerald: #0e6666;
+  --vl-emerald-soft: rgba(14, 102, 102, 0.1);
+  --vl-emerald-ink: #ffffff;
+  --vl-danger: #9c2b4b;
+  --vl-danger-soft: rgba(156, 43, 75, 0.09);
+  --vl-danger-border: rgba(156, 43, 75, 0.34);
+  --vl-amber: #8c530d;
+  --vl-amber-soft: rgba(196, 127, 29, 0.12);
+  --vl-amber-border: rgba(140, 83, 13, 0.36);
+  --vl-info: #4b2d5a;
+  --vl-info-soft: rgba(59, 26, 69, 0.08);
+  --vl-info-border: rgba(59, 26, 69, 0.28);
+  --vl-border: #d5dae2;
+  --vl-border-strong: #c9a45c;
+  --vl-header-bg: rgba(238, 241, 245, 0.94);
+  --vl-shadow: 0 14px 36px rgba(34, 22, 38, 0.075);
+  --vl-shadow-soft: 0 4px 16px rgba(34, 22, 38, 0.045);
+  --vl-scrim: rgba(238, 241, 245, 0.78);
+  --vl-overlay-bg: rgba(34, 22, 38, 0.38);
+  --vl-chart-grid: rgba(59, 26, 69, 0.16);
+  --vl-button-sheen: rgba(255, 255, 255, 0.26);
+
+  /* Shared semantic tokens for Three.js hero, Leaflet maps, Canvas overlays, QR & print */
+  --vl-hero-bg: #eef1f5;
+  --vl-hero-road: #dde2ea;
+  --vl-hero-grain: rgba(59, 26, 69, 0.035);
+  --vl-hero-line: #c9a45c;
+  --vl-hero-rail: #b7beca;
+  --vl-hero-pole: #6e6578;
+  --vl-hero-trail-gold: #c9a45c;
+  --vl-hero-trail-silver: #7f8799;
+  --vl-hero-trail-accent: #9c2b4b;
+  --vl-hero-beacon: #0e6666;
+  --vl-hero-key: #ffffff;
+  --vl-hero-hemi-sky: #eef1f5;
+  --vl-hero-hemi-ground: #cfd5df;
+  --vl-map-pin-stroke: #ffffff;
+  --vl-map-pin-stroke-selected: #3b1a45;
+  --vl-map-pin-core: #eef1f5;
+  --vl-map-target: #3b1a45;
+  --vl-map-hotspot-neutral: #564e5e;
+  --vl-map-hotspot-mid: #8c530d;
+  --vl-map-hotspot-high: #9c2b4b;
+  --vl-map-hotspot-low: #0e6666;
+  --vl-map-shadow: rgba(34, 22, 38, 0.3);
+  --vl-canvas-zone-fill: rgba(201, 164, 92, 0.16);
+  --vl-canvas-zone-stroke: #c9a45c;
+  --vl-canvas-label-bg: #221626;
+  --vl-canvas-label-fg: #d8bc80;
+  --vl-canvas-box-text: #221626;
+  --vl-cls-rider: #d8bc80;
+  --vl-cls-person: #5ed4cb;
+  --vl-cls-motorcycle: #e8b068;
+  --vl-cls-bicycle: #b9d2e8;
+  --vl-cls-car: #e8ecf2;
+  --vl-cls-bus: #c9b8dc;
+  --vl-cls-truck: #f28ba8;
+  --vl-qr-fg: #221626;
+  --vl-qr-bg: #ffffff;
+  --vl-print-bg: #ffffff;
+  --vl-print-ink: #221626;
+  --vl-print-border: #d5dae2;
+}
+
+/* Dark Theme — Deep Aubergine, Ice Silver & Champagne Gold */
+.dark {
+  color-scheme: dark;
+  --vl-bg: #160b1c;
+  --vl-surface: #24132d;
+  --vl-surface-2: #2c2831;
+  /* Neutral grey variables for panels, input fields, stat boxes, video area, and footer */
+  --vl-panel: #1f1b24;
+  --vl-field-bg: #1e1c22;
+  --vl-stat-bg: #232028;
+  --vl-video-bg: #111114;
+  --vl-video-ink: #f2f3f5;
+  --vl-video-muted: #b8bbc2;
+  --vl-footer-bg: #19161d;
+  --vl-text: #e8ecf2;
+  --vl-heading: #e8ecf2;
+  --vl-muted: #b9b4c4;
+  --vl-primary: #d8bc80;
+  --vl-primary-ink: #221626;
+  --vl-gold: #d8bc80;
+  --vl-gold-deco: #d8bc80;
+  --vl-gold-soft: rgba(216, 188, 128, 0.14);
+  --vl-gold-ink: #221626;
+  /* Status: Closed = teal, Reopened = rose, Pending = amber */
+  --vl-emerald: #5ed4cb;
+  --vl-emerald-soft: rgba(94, 212, 203, 0.13);
+  --vl-emerald-ink: #160b1c;
+  --vl-danger: #f28ba8;
+  --vl-danger-soft: rgba(242, 139, 168, 0.13);
+  --vl-danger-border: rgba(242, 139, 168, 0.38);
+  --vl-amber: #f2c066;
+  --vl-amber-soft: rgba(242, 192, 102, 0.13);
+  --vl-amber-border: rgba(242, 192, 102, 0.38);
+  --vl-info: #c9b8dc;
+  --vl-info-soft: rgba(201, 184, 220, 0.12);
+  --vl-info-border: rgba(201, 184, 220, 0.32);
+  --vl-border: #3e2a49;
+  --vl-border-strong: rgba(216, 188, 128, 0.45);
+  --vl-header-bg: rgba(22, 11, 28, 0.9);
+  --vl-shadow: 0 18px 44px rgba(10, 4, 14, 0.5);
+  --vl-shadow-soft: 0 8px 24px rgba(10, 4, 14, 0.32);
+  --vl-scrim: rgba(22, 11, 28, 0.72);
+  --vl-overlay-bg: rgba(10, 4, 14, 0.72);
+  --vl-chart-grid: rgba(232, 236, 242, 0.15);
+  --vl-button-sheen: rgba(255, 255, 255, 0.38);
+
+  --vl-hero-bg: #160b1c;
+  --vl-hero-road: #201028;
+  --vl-hero-grain: rgba(232, 236, 242, 0.035);
+  --vl-hero-line: #d8bc80;
+  --vl-hero-rail: #543e61;
+  --vl-hero-pole: #3a2645;
+  --vl-hero-trail-gold: #d8bc80;
+  --vl-hero-trail-silver: #e8ecf2;
+  --vl-hero-trail-accent: #f28ba8;
+  --vl-hero-beacon: #5ed4cb;
+  --vl-hero-key: #d8bc80;
+  --vl-hero-hemi-sky: #9a88b0;
+  --vl-hero-hemi-ground: #160b1c;
+  --vl-map-pin-stroke: #e8ecf2;
+  --vl-map-pin-stroke-selected: #d8bc80;
+  --vl-map-pin-core: #160b1c;
+  --vl-map-target: #d8bc80;
+  --vl-map-hotspot-neutral: #b9b4c4;
+  --vl-map-hotspot-mid: #f2c066;
+  --vl-map-hotspot-high: #f28ba8;
+  --vl-map-hotspot-low: #5ed4cb;
+  --vl-map-shadow: rgba(10, 4, 14, 0.45);
+  --vl-canvas-zone-fill: rgba(216, 188, 128, 0.15);
+  --vl-canvas-zone-stroke: #d8bc80;
+  --vl-canvas-label-bg: #160b1c;
+  --vl-canvas-label-fg: #d8bc80;
+  --vl-canvas-box-text: #160b1c;
+  --vl-qr-fg: #221626;
+  --vl-qr-bg: #ffffff;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    font-size: 16px;
+    scroll-behavior: smooth;
+    overflow-x: clip;
+    background-color: var(--vl-bg);
+    color: var(--vl-text);
+  }
+
+  body {
+    min-height: 100vh;
+    font-size: 16px;
+    line-height: 1.65;
+    font-weight: 400;
+    overflow-x: clip;
+    background-color: var(--vl-bg);
+    color: var(--vl-text);
+    transition: background-color 220ms ease, color 220ms ease;
+  }
+
+  .dark body {
+    letter-spacing: 0.006em;
+  }
+
+  ::selection {
+    background-color: var(--vl-gold-soft);
+    color: var(--vl-text);
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: var(--vl-heading);
+  }
+
+  .font-display {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
+  }
+
+  /* Accessible visible focus rings */
+  :focus-visible {
+    outline: 2px solid var(--vl-gold);
+    outline-offset: 2px;
+  }
+
+  input, select, textarea {
+    background-color: var(--vl-surface);
+    color: var(--vl-text);
+    border-color: var(--vl-border);
+  }
+
+  input::placeholder, textarea::placeholder {
+    color: var(--vl-muted);
+    opacity: 0.85;
+  }
+}
+
+/* Balanced display headings */
+.text-balance {
+  text-wrap: balance;
+}
+
+/* Tabular numerals for counts, metrics, coordinates */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Hero display scale strictly between 44px and 88px */
+.vl-hero-headline {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: clamp(2.65rem, 5.8vw, 5.25rem);
+  line-height: 1.04;
+  letter-spacing: -0.03em;
+}
+
+/* Editorial gold uppercase kicker (13px minimum label size) */
+.vl-kicker {
+  font-family: var(--font-sans);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--vl-gold);
+}
+
+/* Safe area bottom padding for mobile thumb nav */
+.pb-safe {
+  padding-bottom: max(0.35rem, env(safe-area-inset-bottom));
+}
+
+/* Sleek 1px hairline elevated card */
+.vl-card {
+  background-color: var(--vl-surface);
+  border: 1px solid var(--vl-border);
+  box-shadow: var(--vl-shadow-soft);
+  transition: border-color 220ms ease, box-shadow 220ms ease, background-color 220ms ease;
+}
+
+.vl-card-elevated {
+  background-color: var(--vl-surface);
+  border: 1px solid var(--vl-border);
+  box-shadow: var(--vl-shadow);
+}
+
+.vl-hairline {
+  border-color: var(--vl-border);
+}
+
+/* Primary & Secondary restrained buttons */
+.vl-btn {
+  font-family: var(--font-sans);
+  transition:
+    transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 180ms ease,
+    border-color 180ms ease,
+    color 180ms ease,
+    box-shadow 220ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .vl-btn:hover:not(:disabled) {
+    transform: translateY(-1px);
+  }
+}
+
+.vl-btn:active:not(:disabled) {
+  transform: translateY(0) scale(0.985);
+}
+
+.vl-btn-primary {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--vl-primary);
+  color: var(--vl-primary-ink);
+  border: 1px solid var(--vl-primary);
+}
+
+.vl-btn-primary::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    105deg,
+    transparent 28%,
+    var(--vl-button-sheen) 50%,
+    transparent 72%
+  );
+  transform: translate3d(-120%, 0, 0);
+  opacity: 0;
+  pointer-events: none;
+  transition: transform 620ms cubic-bezier(0.16, 1, 0.3, 1), opacity 220ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .vl-btn-primary:hover:not(:disabled)::after {
+    transform: translate3d(120%, 0, 0);
+    opacity: 1;
+  }
+}
+
+.vl-measure-plain .vl-btn-primary::after {
+  display: none !important;
+}
+
+.vl-btn-primary:hover:not(:disabled) {
+  filter: brightness(1.06);
+  box-shadow: 0 8px 22px var(--vl-gold-soft);
+}
+
+.vl-btn-secondary {
+  background-color: var(--vl-surface);
+  color: var(--vl-text);
+  border: 1px solid var(--vl-border-strong);
+}
+
+.vl-btn-secondary:hover:not(:disabled) {
+  background-color: var(--vl-gold-soft);
+  border-color: var(--vl-gold-deco);
+}
+
+.vl-btn-ghost {
+  background-color: transparent;
+  color: var(--vl-text);
+  border: 1px solid var(--vl-border);
+}
+
+.vl-btn-ghost:hover:not(:disabled) {
+  background-color: var(--vl-surface-2);
+  border-color: var(--vl-border-strong);
+}
+
+.vl-btn-emerald {
+  background-color: var(--vl-emerald);
+  color: var(--vl-emerald-ink);
+  border: 1px solid var(--vl-emerald);
+}
+
+.vl-btn-emerald:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+
+/* Sleek neutral stat box */
+.vl-stat-box {
+  background-color: var(--vl-stat-bg);
+  border: 1px solid var(--vl-border);
+  box-shadow: var(--vl-shadow-soft);
+}
+
+/* Elegant form input & dropdown base using neutral grey field surface */
+.vl-input {
+  width: 100%;
+  min-width: 0;
+  background-color: var(--vl-field-bg);
+  color: var(--vl-text);
+  border: 1px solid var(--vl-border);
+  transition: border-color 180ms ease, box-shadow 180ms ease, background-color 180ms ease;
+}
+
+.vl-input:hover:not(:disabled) {
+  border-color: var(--vl-border-strong);
+}
+
+.vl-input:focus {
+  border-color: var(--vl-gold-deco);
+  outline: none;
+  box-shadow: 0 0 0 3px var(--vl-gold-soft);
+}
+
+/* Custom-themed dropdown chevron matching light & dark themes */
+select.vl-input {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 2.35rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+  background-image: linear-gradient(45deg, transparent 50%, var(--vl-muted) 50%),
+    linear-gradient(135deg, var(--vl-muted) 50%, transparent 50%);
+  background-position: calc(100% - 17px) calc(50% - 2px), calc(100% - 12px) calc(50% - 2px);
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+  cursor: pointer;
+}
+
+select.vl-input option {
+  background-color: var(--vl-surface);
+  color: var(--vl-text);
+}
+
+input[type="number"].vl-input {
+  color-scheme: light;
+}
+
+.dark input[type="number"].vl-input {
+  color-scheme: dark;
+}
+
+/* Status chip styling — always paired with a text label: Closed teal, Reopened rose, Pending amber */
+.vl-status-reported {
+  color: var(--vl-amber);
+  background-color: var(--vl-amber-soft);
+  border-color: var(--vl-amber-border);
+}
+.vl-status-measured {
+  color: var(--vl-info);
+  background-color: var(--vl-info-soft);
+  border-color: var(--vl-info-border);
+}
+.vl-status-action_assigned {
+  color: var(--vl-amber);
+  background-color: var(--vl-amber-soft);
+  border-color: var(--vl-amber-border);
+}
+.vl-status-remeasured {
+  color: var(--vl-info);
+  background-color: var(--vl-info-soft);
+  border-color: var(--vl-info-border);
+}
+.vl-status-closed {
+  color: var(--vl-emerald);
+  background-color: var(--vl-emerald-soft);
+  border-color: var(--vl-emerald);
+}
+.vl-status-reopened {
+  color: var(--vl-danger);
+  background-color: var(--vl-danger-soft);
+  border-color: var(--vl-danger-border);
+}
+
+/* OpenStreetMap Leaflet controls themed cleanly for BOTH light and dark modes */
+.dark .verilane-leaflet-map .leaflet-tile-pane {
+  filter: invert(93%) hue-rotate(245deg) brightness(0.82) contrast(0.96) saturate(0.45);
+}
+
+.verilane-leaflet-map .leaflet-control-attribution {
+  font-size: 10px;
+  background: var(--vl-header-bg) !important;
+  color: var(--vl-muted) !important;
+  border-top: 1px solid var(--vl-border);
+  border-left: 1px solid var(--vl-border);
+}
+
+.verilane-leaflet-map .leaflet-control-attribution a {
+  color: var(--vl-gold) !important;
+}
+
+.verilane-leaflet-map .leaflet-control-zoom {
+  border: 1px solid var(--vl-border) !important;
+  box-shadow: var(--vl-shadow-soft) !important;
+  border-radius: 6px !important;
+  overflow: hidden;
+}
+
+.verilane-leaflet-map .leaflet-control-zoom a {
+  min-width: 36px;
+  min-height: 36px;
+  line-height: 36px;
+  font-size: 16px;
+  background-color: var(--vl-surface) !important;
+  color: var(--vl-text) !important;
+  border-bottom-color: var(--vl-border) !important;
+}
+
+.verilane-leaflet-map .leaflet-control-zoom a:hover {
+  background-color: var(--vl-surface-2) !important;
+  color: var(--vl-gold) !important;
+}
+
+.verilane-marker-icon {
+  background: transparent;
+  border: none;
+}
+
+/* Pulsing city risk map hotspot markers (transform & opacity only) */
+@keyframes vlHotspotPulse {
+  0% {
+    transform: translate(-50%, -50%) scale(0.85);
+    opacity: 0.72;
+  }
+  70% {
+    transform: translate(-50%, -50%) scale(1.9);
+    opacity: 0;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(1.9);
+    opacity: 0;
+  }
+}
+
+.vl-hotspot-icon {
+  background: transparent;
+  border: none;
+}
+
+.vl-hotspot-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.vl-hotspot-pulse {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  border-radius: 9999px;
+  border: 2px solid currentColor;
+  background: currentColor;
+  opacity: 0.25;
+  pointer-events: none;
+  animation: vlHotspotPulse 2.2s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+.vl-hotspot-core {
+  position: relative;
+  border-radius: 9999px;
+  transition: transform 160ms ease;
+}
+
+/* Serious conflict flash ring on Measure video frame */
+@keyframes vlAlertRing {
+  0% {
+    opacity: 0.95;
+    transform: scale(0.985);
+  }
+  50% {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1);
+  }
+}
+
+.vl-alert-ring {
+  animation: vlAlertRing 1.15s ease-out forwards;
+}
+
+/* Accessible drag handle range input for Before / After slider */
+.vl-compare-range {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  cursor: ew-resize;
+}
+
+.vl-compare-range:focus-visible {
+  outline: 2px solid var(--vl-gold);
+  outline-offset: 2px;
+}
+
+.vl-compare-range::-webkit-slider-runnable-track {
+  background: transparent;
+  height: 100%;
+}
+
+.vl-compare-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 44px;
+  height: 44px;
+  background: transparent;
+  border: none;
+  cursor: ew-resize;
+}
+
+.vl-compare-range::-moz-range-thumb {
+  width: 44px;
+  height: 44px;
+  background: transparent;
+  border: none;
+  cursor: ew-resize;
+}
+
+/* Entrance fallback */
+@keyframes vlFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-vl-enter {
+  animation: vlFadeUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-vl-enter {
+    animation: none !important;
+  }
+  .vl-hotspot-pulse {
+    animation: none !important;
+    opacity: 0.28;
+    transform: translate(-50%, -50%) scale(1.22);
+  }
+  .vl-alert-ring {
+    animation: none !important;
+    opacity: 0.85;
+  }
+  .vl-btn:hover:not(:disabled) {
+    transform: none !important;
+  }
+  .vl-btn-primary::after {
+    display: none !important;
+  }
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+/* Crisp plain print report styling */
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  .vl-btn-primary::after {
+    display: none !important;
+  }
+  html,
+  body,
+  .dark body {
+    background: var(--vl-print-bg) !important;
+    color: var(--vl-print-ink) !important;
+  }
+  .vl-card,
+  .vl-card-elevated {
+    background: var(--vl-print-bg) !important;
+    border: 1px solid var(--vl-print-border) !important;
+    box-shadow: none !important;
+  }
+  body.vl-printing-cert * {
+    visibility: hidden;
+  }
+  body.vl-printing-cert #vl-evidence-certificate,
+  body.vl-printing-cert #vl-evidence-certificate * {
+    visibility: visible;
+  }
+  body.vl-printing-cert #vl-evidence-certificate {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    max-width: 100%;
+    margin: 0;
+    padding: 24px;
+    border: none !important;
+    box-shadow: none !important;
+    background: var(--vl-print-bg) !important;
+    color: var(--vl-print-ink) !important;
+    overflow: visible !important;
+  }
+}
